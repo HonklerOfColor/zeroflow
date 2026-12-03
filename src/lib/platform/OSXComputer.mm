@@ -748,8 +748,23 @@ void OSXComputer::enable()
         pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
         m_eventTapRunLoop = CFRunLoopGetCurrent();
         CFRunLoopAddSource(m_eventTapRunLoop, m_eventTapRLSR, kCFRunLoopDefaultMode);
+        // only the server forwards what its tap sees, the client's tap just notices local input
+        CFRunLoopTimerRef orderTimer = nullptr;
+        if (m_isPrimary) {
+          orderTimer = CFRunLoopTimerCreateWithHandler(
+              kCFAllocatorDefault, CFAbsoluteTimeGetCurrent() + 5.0, 5.0, 0, 0,
+              ^(CFRunLoopTimerRef) {
+                keepEventTapFirst();
+              }
+          );
+          CFRunLoopAddTimer(m_eventTapRunLoop, orderTimer, kCFRunLoopDefaultMode);
+        }
         dispatch_semaphore_signal(sem);
         CFRunLoopRun();
+        if (orderTimer) {
+          CFRunLoopTimerInvalidate(orderTimer);
+          CFRelease(orderTimer);
+        }
         CFRunLoopRemoveSource(CFRunLoopGetCurrent(), m_eventTapRLSR, kCFRunLoopDefaultMode);
         m_eventTapRunLoop = nullptr;
       });
@@ -761,6 +776,76 @@ void OSXComputer::enable()
   } else {
     LOG_ERR("failed to create quartz event tap");
   }
+}
+
+bool OSXComputer::isBehindAnotherTap(const CGEventTapInformation *taps, uint32_t count, pid_t self)
+{
+  // the list is in delivery order. listen-only taps get a copy and hold nothing up, and a tap without motion
+  // events (openLogi probes with a null-event tap every few seconds) is not worth moving for.
+  const CGEventMask motion = CGEventMaskBit(kCGEventMouseMoved) | CGEventMaskBit(kCGEventLeftMouseDragged) |
+                             CGEventMaskBit(kCGEventRightMouseDragged) | CGEventMaskBit(kCGEventOtherMouseDragged);
+  for (uint32_t i = 0; i < count; ++i) {
+    const auto &tap = taps[i];
+    if (tap.tapPoint != kCGHIDEventTap || !tap.enabled || tap.options != kCGEventTapOptionDefault) {
+      continue;
+    }
+    if (tap.tappingProcess == self) {
+      return false;
+    }
+    if (tap.eventsOfInterest & motion) {
+      return true;
+    }
+  }
+  return false;
+}
+
+void OSXComputer::keepEventTapFirst()
+{
+  // runs on the event tap thread. a tap created later sits in front of ours (openLogi after a restart),
+  // and then every forwarded mouse move waits for that program first and the cursor on the client stutters.
+  // only while the cursor is here: an event on its way to the old tap is lost, which is one mouse sample
+  // here but could be a key release while forwarding.
+  static const int s_maxReinserts = 5;
+  if (!m_isOnComputer || m_eventTapReinserts > s_maxReinserts) {
+    return;
+  }
+
+  CGEventTapInformation taps[64];
+  uint32_t count = 0;
+  if (CGGetEventTapList(64, taps, &count) != kCGErrorSuccess || !isBehindAnotherTap(taps, count, getpid())) {
+    m_eventTapReinserts = 0;
+    return;
+  }
+
+  if (++m_eventTapReinserts > s_maxReinserts) {
+    // the other program moves itself back to the front every time, don't fight over it
+    LOG_WARN("another program keeps putting its event tap in front of ours, leaving the order alone");
+    return;
+  }
+
+  CFMachPortRef port = CGEventTapCreate(
+      kCGHIDEventTap, kCGHeadInsertEventTap, kCGEventTapOptionDefault, kCGEventMaskForAllEvents, handleCGInputEvent,
+      this
+  );
+  CFRunLoopSourceRef source = port ? CFMachPortCreateRunLoopSource(kCFAllocatorDefault, port, 0) : nullptr;
+  if (!source) {
+    LOG_ERR("failed to move the quartz event tap back to the front");
+    if (port) {
+      CFMachPortInvalidate(port);
+      CFRelease(port);
+    }
+    return;
+  }
+
+  CFRunLoopAddSource(m_eventTapRunLoop, source, kCFRunLoopDefaultMode);
+  CFRunLoopRemoveSource(m_eventTapRunLoop, m_eventTapRLSR, kCFRunLoopDefaultMode);
+  CGEventTapEnable(m_eventTapPort, false);
+  CFMachPortInvalidate(m_eventTapPort);
+  CFRelease(m_eventTapRLSR);
+  CFRelease(m_eventTapPort);
+  m_eventTapPort = port;
+  m_eventTapRLSR = source;
+  LOG_INFO("another program put its event tap in front of ours, moved ours back to the front");
 }
 
 void OSXComputer::disable()

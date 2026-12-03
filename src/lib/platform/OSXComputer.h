@@ -55,6 +55,9 @@ public:
     return m_events;
   }
 
+  //! True when another process has an active tap for mouse motion ahead of ours at the HID tap point
+  static bool isBehindAnotherTap(const CGEventTapInformation *taps, uint32_t count, pid_t self);
+
   // IComputer overrides
   void *getEventTarget() const override;
   bool getClipboard(ClipboardID id, IClipboard *) const override;
@@ -170,6 +173,7 @@ private:
   static CGEventRef handleCGInputEvent(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon);
   static CGEventRef
   handleCGInputEventSecondary(CGEventTapProxy proxy, CGEventType type, CGEventRef event, void *refcon);
+  void keepEventTapFirst();
 
   // convert CFString to char*
   static char *CFStringRefToUTF8String(CFStringRef aString);
@@ -308,6 +312,8 @@ private:
   CFRunLoopSourceRef m_eventTapRLSR;
   std::thread m_eventTapThread;
   CFRunLoopRef m_eventTapRunLoop = nullptr;
+  // consecutive checks that had to move the tap back to the front
+  int m_eventTapReinserts = 0;
 
   // for double click coalescing.
   double m_lastClickTime;
