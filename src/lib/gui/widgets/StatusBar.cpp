@@ -7,6 +7,7 @@
 #include "StatusBar.h"
 #include "common/Constants.h"
 #include "common/Settings.h"
+#include "gui/StyleUtils.h"
 
 #include <QColor>
 #include <algorithm>
@@ -41,17 +42,21 @@ StatusBar::StatusBar(QWidget *parent)
   static const auto btnSize = QSize(btnHeight, btnHeight);
   static const auto iconSize = QSize(fontMetrics().height() + 2, fontMetrics().height() + 2);
 
+  // sits in the main window's content, not at the window edge
+  setSizeGripEnabled(false);
+  setStyleSheet(
+      QStringLiteral("QStatusBar { background: transparent; border: none; } QStatusBar::item { border: none; }")
+  );
+
   m_btnFingerprint->setFlat(true);
-  m_btnFingerprint->setIcon(QIcon::fromTheme(QStringLiteral("fingerprint")));
+  m_btnFingerprint->setIcon(deskflow::gui::symbolIcon(QStringLiteral("fingerprint"), QStringLiteral("touchid")));
   m_btnFingerprint->setFixedSize(btnSize);
   m_btnFingerprint->setIconSize(iconSize);
-  insertPermanentWidget(0, m_btnFingerprint);
   connect(m_btnFingerprint, &QPushButton::clicked, this, &StatusBar::requestShowMyFingerprints);
 
   m_lblSecurityIcon->setVisible(false);
   m_lblSecurityIcon->setFixedSize(iconSize);
   m_lblSecurityIcon->setScaledContents(true);
-  insertPermanentWidget(1, m_lblSecurityIcon);
 
   m_lblStatus->setText(tr("%1 is not running").arg(kAppName));
   // status pill: coloured dot and text on a tinted rounded background, left aligned
@@ -80,7 +85,7 @@ StatusBar::StatusBar(QWidget *parent)
   rowLayout->setContentsMargins(0, 0, 0, 0);
   rowLayout->addWidget(m_statusPill);
   rowLayout->addStretch();
-  insertPermanentWidget(2, statusRow, 1);
+  insertPermanentWidget(0, statusRow, 1);
 
   m_btnUpdate->setVisible(false);
   m_btnUpdate->setFlat(true);
@@ -88,7 +93,9 @@ StatusBar::StatusBar(QWidget *parent)
   m_btnUpdate->setIcon(QIcon::fromTheme(QStringLiteral("software-updates-release")));
   m_btnUpdate->setFixedHeight(btnHeight);
   m_btnUpdate->setIconSize(iconSize);
-  insertPermanentWidget(3, m_btnUpdate);
+  insertPermanentWidget(1, m_btnUpdate);
+  insertPermanentWidget(2, m_lblSecurityIcon);
+  insertPermanentWidget(3, m_btnFingerprint);
   connect(m_btnUpdate, &QPushButton::clicked, this, &StatusBar::requestUpdateVersion);
 
   m_retryTimer->setInterval(1000);
@@ -238,6 +245,8 @@ void StatusBar::changeEvent(QEvent *e)
   QStatusBar::changeEvent(e);
   if (e->type() == QEvent::LanguageChange)
     updateText();
+  else if (e->type() == QEvent::PaletteChange)
+    setSecurityIcon(m_encrypted); // the pixmap was drawn for the old palette
 }
 
 void StatusBar::updateText()

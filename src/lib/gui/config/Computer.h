@@ -12,6 +12,7 @@
 
 #include "common/KeyboardModifier.h"
 #include "common/QSettingsProxy.h"
+#include "gui/StyleUtils.h"
 
 #include <QIcon>
 #include <QList>
@@ -157,7 +158,7 @@ protected:
   }
 
 private:
-  QPixmap m_Pixmap = QIcon::fromTheme("video-display").pixmap(QSize(96, 96));
+  QPixmap m_Pixmap = deskflow::gui::symbolIcon("video-display", "desktopcomputer").pixmap(QSize(96, 96));
   QString m_Name = {};
   QStringList m_Aliases = {};
   QList<int> m_Modifiers = {0, 1, 2, 3, 4, 5, 6};

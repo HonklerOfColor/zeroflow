@@ -43,11 +43,29 @@ inline void updateIconTheme()
 {
   // Sets the fallback icon path and fallback theme
   const auto themeName = QStringLiteral("%1-%2").arg(kAppId, iconMode());
+#if defined(Q_OS_MACOS)
+  // only as fallback: without a theme of our own Qt draws SF Symbols for every name it knows
+  QIcon::setFallbackThemeName(themeName);
+#else
   if (QIcon::themeName().isEmpty() || QIcon::themeName().startsWith(kAppId))
     QIcon::setThemeName(themeName);
   else
     QIcon::setFallbackThemeName(themeName);
+#endif
   QIcon::setFallbackSearchPaths({QStringLiteral(":/icons/%1").arg(themeName)});
+}
+
+/**
+ * @brief icon for names Qt has no SF Symbol for
+ * @returns the SF Symbol on macOS, the theme icon everywhere else
+ */
+inline QIcon symbolIcon(const QString &themeIcon, [[maybe_unused]] const QString &sfSymbol)
+{
+#if defined(Q_OS_MACOS)
+  return QIcon::fromTheme(sfSymbol, QIcon::fromTheme(themeIcon));
+#else
+  return QIcon::fromTheme(themeIcon);
+#endif
 }
 } // namespace deskflow::gui
 

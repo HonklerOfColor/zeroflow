@@ -7,12 +7,22 @@
 #include "LogDock.h"
 #include "LogWidget.h"
 #include "SearchWidget.h"
+#include "gui/StyleUtils.h"
 
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QPushButton>
 #include <QVBoxLayout>
+
+using deskflow::gui::symbolIcon;
+
+namespace {
+QIcon kIconDetach()
+{
+  return symbolIcon(QStringLiteral("window-minimize-pip"), QStringLiteral("arrow.up.right.square"));
+}
+} // namespace
 
 LogDock::LogDock(QWidget *parent)
     : QDockWidget(tr("Log"), parent),
@@ -31,14 +41,14 @@ LogDock::LogDock(QWidget *parent)
   m_btnFloat->setFixedSize(maxBtnSize);
   m_btnFloat->setCheckable(true);
   m_btnFloat->setFlat(true);
-  m_btnFloat->setIcon(QIcon::fromTheme(QStringLiteral("window-minimize-pip")));
+  m_btnFloat->setIcon(kIconDetach());
   m_btnFloat->setIconSize(iconSize);
   m_btnFloat->setToolTip(tr("Detach from window"));
   connect(m_btnFloat, &QPushButton::toggled, this, &LogDock::setFloating);
 
   m_btnClose->setFixedSize(maxBtnSize);
   m_btnClose->setFlat(true);
-  m_btnClose->setIcon(QIcon::fromTheme(QStringLiteral("view-close")));
+  m_btnClose->setIcon(symbolIcon(QStringLiteral("view-close"), QStringLiteral("xmark")));
   m_btnClose->setIconSize(iconSize);
   m_btnClose->setToolTip(tr("Close Log"));
   connect(m_btnClose, &QPushButton::clicked, this, &QDockWidget::hide);
@@ -49,6 +59,7 @@ LogDock::LogDock(QWidget *parent)
   titleWidget->installEventFilter(this);
 
   auto titleLayout = new QHBoxLayout(titleWidget);
+  titleLayout->setContentsMargins(20, 0, 20, 0);
   titleLayout->addWidget(m_lblTitle, Qt::AlignLeft | Qt::AlignVCenter);
   titleLayout->addSpacerItem(new QSpacerItem(0, 0, QSizePolicy::Expanding, QSizePolicy::Fixed));
   titleLayout->addWidget(m_searchWidget, Qt::AlignRight | Qt::AlignVCenter);
@@ -58,6 +69,7 @@ LogDock::LogDock(QWidget *parent)
 
   auto bodyWidget = new QWidget(this);
   auto bodyLayout = new QVBoxLayout(bodyWidget);
+  bodyLayout->setContentsMargins(20, 4, 20, 16);
   bodyLayout->addWidget(m_textLog);
   setWidget(bodyWidget);
 
@@ -74,11 +86,13 @@ void LogDock::setFloating(bool floating)
 {
   if (floating) {
     m_btnFloat->setToolTip(tr("Attach to window"));
-    m_btnFloat->setIcon(QIcon::fromTheme(QStringLiteral("window-restore-pip")));
+    m_btnFloat->setIcon(
+        symbolIcon(QStringLiteral("window-restore-pip"), QStringLiteral("arrow.down.left.square"))
+    );
     setWindowFlags(Qt::Dialog);
   } else {
     m_btnFloat->setToolTip(tr("Detach from window"));
-    m_btnFloat->setIcon(QIcon::fromTheme(QStringLiteral("window-minimize-pip")));
+    m_btnFloat->setIcon(kIconDetach());
     setWindowFlags(Qt::Widget);
   }
   m_lblTitle->setVisible(!floating);

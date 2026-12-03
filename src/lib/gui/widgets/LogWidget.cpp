@@ -19,7 +19,8 @@ LogWidget::LogWidget(QWidget *parent) : QWidget{parent}, m_textLog{new QPlainTex
   m_textLog->setLineWrapMode(QPlainTextEdit::NoWrap);
   m_textLog->setFont(fixedFont());
   m_textLog->setStyleSheet(
-      QStringLiteral("QPlainTextEdit { border: 1px solid rgba(128, 128, 128, 90); border-radius: 8px; padding: 4px; }")
+      QStringLiteral("QPlainTextEdit { background-color: rgba(128, 128, 128, 22);"
+                     " border: 1px solid rgba(128, 128, 128, 60); border-radius: 12px; padding: 6px; }")
   );
 
   auto layout = new QVBoxLayout;

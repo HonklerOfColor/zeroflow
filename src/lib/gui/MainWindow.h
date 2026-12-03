@@ -77,12 +77,23 @@ public:
 protected:
   void changeEvent(QEvent *e) override;
   bool eventFilter(QObject *obj, QEvent *event) override;
+  void mousePressEvent(QMouseEvent *event) override;
 
 private:
   /**
    * @brief updateText Update all text not in the UI
    */
   void updateText();
+
+  /**
+   * @brief applyStyle Set the style sheet for the current light or dark palette
+   */
+  void applyStyle();
+
+  /**
+   * @brief updateModeHint Describe the selected mode under the mode switch
+   */
+  void updateModeHint();
   void toggleLogVisible(bool visible);
 
   void settingsChanged(const QString &key = QString());

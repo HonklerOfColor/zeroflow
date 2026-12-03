@@ -28,16 +28,16 @@
       </attribute>
       <layout class="QVBoxLayout">
        <property name="leftMargin">
-        <number>6</number>
+        <number>14</number>
        </property>
        <property name="topMargin">
-        <number>5</number>
+        <number>14</number>
        </property>
        <property name="rightMargin">
-        <number>6</number>
+        <number>14</number>
        </property>
        <property name="bottomMargin">
-        <number>5</number>
+        <number>14</number>
        </property>
        <item>
         <layout class="QHBoxLayout" name="layoutComputers">
@@ -51,12 +51,6 @@
            </property>
            <property name="toolTip">
             <string>Drag a computer from the grid to the trashcan to remove it.</string>
-           </property>
-           <property name="frameShape">
-            <enum>QFrame::Shape::StyledPanel</enum>
-           </property>
-           <property name="frameShadow">
-            <enum>QFrame::Shadow::Raised</enum>
            </property>
           </widget>
          </item>
@@ -118,12 +112,6 @@
           <widget class="NewComputerWidget" name="lblNewComputer">
            <property name="toolTip">
             <string>Drag to the grid to add a new computer.</string>
-           </property>
-           <property name="frameShape">
-            <enum>QFrame::Shape::StyledPanel</enum>
-           </property>
-           <property name="frameShadow">
-            <enum>QFrame::Shadow::Raised</enum>
            </property>
           </widget>
          </item>
@@ -437,22 +425,6 @@
               </property>
              </widget>
             </item>
-            <item>
-             <spacer name="horizontalSpacer_3">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <property name="sizeType">
-               <enum>QSizePolicy::Policy::Fixed</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>50</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
            </layout>
           </item>
          </layout>
@@ -537,22 +509,6 @@
               </property>
              </widget>
             </item>
-            <item>
-             <spacer name="spacerSwitchWait_2">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <property name="sizeType">
-               <enum>QSizePolicy::Policy::Fixed</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>50</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
            </layout>
           </item>
           <item>
@@ -608,22 +564,6 @@
               </property>
              </widget>
             </item>
-            <item>
-             <spacer name="spacerDoubleTap_2">
-              <property name="orientation">
-               <enum>Qt::Orientation::Horizontal</enum>
-              </property>
-              <property name="sizeType">
-               <enum>QSizePolicy::Policy::Fixed</enum>
-              </property>
-              <property name="sizeHint" stdset="0">
-               <size>
-                <width>50</width>
-                <height>20</height>
-               </size>
-              </property>
-             </spacer>
-            </item>
            </layout>
           </item>
          </layout>
@@ -655,6 +595,9 @@
              </property>
              <property name="leftMargin">
               <number>1</number>
+             </property>
+             <property name="rightMargin">
+              <number>0</number>
              </property>
              <item>
               <widget class="QCheckBox" name="cbHeartbeat">
@@ -710,22 +653,6 @@
                </property>
               </widget>
              </item>
-             <item>
-              <spacer name="spacerNetwork_2">
-               <property name="orientation">
-                <enum>Qt::Orientation::Horizontal</enum>
-               </property>
-               <property name="sizeType">
-                <enum>QSizePolicy::Policy::Fixed</enum>
-               </property>
-               <property name="sizeHint" stdset="0">
-                <size>
-                 <width>50</width>
-                 <height>20</height>
-                </size>
-               </property>
-              </spacer>
-             </item>
             </layout>
            </widget>
           </item>
@@ -740,6 +667,19 @@
                <string>Network protocol</string>
               </property>
              </widget>
+            </item>
+            <item>
+             <spacer name="spacerProtocol">
+              <property name="orientation">
+               <enum>Qt::Orientation::Horizontal</enum>
+              </property>
+              <property name="sizeHint" stdset="0">
+               <size>
+                <width>40</width>
+                <height>20</height>
+               </size>
+              </property>
+             </spacer>
             </item>
             <item>
              <widget class="QRadioButton" name="rbProtocolSynergy">

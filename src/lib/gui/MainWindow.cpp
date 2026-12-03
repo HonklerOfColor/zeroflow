@@ -50,6 +50,8 @@
 #include <QScreen>
 #include <QScrollBar>
 #include <QSignalBlocker>
+#include <QStyle>
+#include <QWindow>
 
 #include <memory>
 
@@ -58,6 +60,32 @@
 #endif
 
 using namespace deskflow::gui;
+
+namespace {
+// %1: fill of the selected mode segment, %2: secondary text
+const auto kStyle = QStringLiteral(R"(
+#modeSwitch { background-color: rgba(128, 128, 128, 45); border-radius: 15px; }
+#rbModeServer, #rbModeClient { padding: 5px 24px; border-radius: 13px; spacing: 0; }
+#rbModeServer::indicator, #rbModeClient::indicator { width: 0; height: 0; border: none; background: transparent; }
+#rbModeServer:checked, #rbModeClient:checked { background-color: %1; }
+#lblModeHint, #lblDescription, #lblCopyright { color: %2; }
+#card { background-color: rgba(128, 128, 128, 22); border: 1px solid rgba(128, 128, 128, 60); border-radius: 12px; }
+#rowName, #rowIp, #serverOptions, #clientOptions { margin: 0 14px; }
+#rowIp, #serverOptions, #clientOptions { border-top: 1px solid rgba(128, 128, 128, 60); }
+QMainWindow::separator { background: transparent; height: 6px; }
+QDialog QTabWidget::tab-bar { alignment: center; }
+QDialog QTabBar { background-color: rgba(128, 128, 128, 45); border-radius: 15px; }
+QDialog QTabBar::tab { padding: 5px 16px; margin: 2px; border-radius: 13px; }
+QDialog QTabBar::tab:selected { background-color: %1; }
+QDialog QTabWidget::pane, QDialog QGroupBox, QDialog QListView, QDialog QTableView, FingerprintPreview {
+  background-color: rgba(128, 128, 128, 22); border: 1px solid rgba(128, 128, 128, 60); border-radius: 12px;
+}
+QDialog QTabWidget::pane { margin-top: 8px; }
+QDialog QGroupBox { margin-top: 24px; padding: 4px 6px; font-weight: 600; }
+FingerprintPreview QFrame { border: none; }
+QDialog QGroupBox::title { subcontrol-origin: margin; subcontrol-position: top left; left: 4px; }
+)");
+} // namespace
 
 MainWindow::MainWindow()
     : ui{std::make_unique<Ui::MainWindow>()},
@@ -84,6 +112,18 @@ MainWindow::MainWindow()
       m_networkMonitor{new NetworkMonitor(this)}
 {
   ui->setupUi(this);
+
+#if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+  // title bar and content share one surface, like current macOS windows
+  setWindowFlags(windowFlags() | Qt::ExpandedClientAreaHint | Qt::NoTitleBarBackgroundHint);
+  // size hints leave out the safe area, which makes the fixed size window too short;
+  // so the title bar is kept free by a layout margin instead
+  setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+  ui->topLevelWidget->setAttribute(Qt::WA_ContentsMarginsRespectsSafeArea, false);
+  auto margins = ui->mainLayout->contentsMargins();
+  margins.setTop(margins.top() + style()->pixelMetric(QStyle::PM_TitleBarHeight, nullptr, this));
+  ui->mainLayout->setContentsMargins(margins);
+#endif
 
   setWindowIcon(QIcon::fromTheme(kRevFqdnName));
 
@@ -202,8 +242,12 @@ void MainWindow::setupControls()
 {
   secureSocket(false);
 
-  ui->btnConfigureServer->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
-  ui->btnConfigureClient->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+  // push buttons on macOS carry text only
+  if (!deskflow::platform::isMac()) {
+    ui->btnConfigureServer->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+    ui->btnConfigureClient->setIcon(QIcon::fromTheme(QStringLiteral("configure")));
+  }
+  ui->btnEditName->setIcon(symbolIcon(QStringLiteral("document-edit"), QStringLiteral("pencil")));
 
   if (Settings::value(Settings::Core::LastVersion).toString() != kVersion) {
     Settings::setValue(Settings::Core::LastVersion, kVersion);
@@ -231,7 +275,34 @@ void MainWindow::setupControls()
   } else {
     ui->btnSaveServerConfig->setIconSize(QSize(22, 22));
   }
-  setStatusBar(m_statusBar);
+  // status, Restart and Start/Stop share the row under the card
+  ui->actionRow->insertWidget(0, m_statusBar, 1);
+  applyStyle();
+}
+
+void MainWindow::applyStyle()
+{
+  // selected segment as in NSSegmentedControl: white on light, translucent white on dark
+  const bool dark = isDarkMode();
+  const auto sheet = kStyle.arg(
+      dark ? QStringLiteral("rgba(255, 255, 255, 56)") : QStringLiteral("white"),
+      dark ? QStringLiteral("#98989d") : QStringLiteral("#666666")
+  );
+  // called on PaletteChange, which setting a style sheet can raise again
+  if (sheet != styleSheet())
+    setStyleSheet(sheet);
+}
+
+void MainWindow::updateModeHint()
+{
+  const auto mode = m_coreProcess.mode();
+  if (mode == CoreMode::None) {
+    ui->lblModeHint->setText(tr("You must select a mode"));
+    return;
+  }
+  // the first line of the tooltip says what the mode does
+  const auto *button = mode == CoreMode::Server ? ui->rbModeServer : ui->rbModeClient;
+  ui->lblModeHint->setText(button->toolTip().section(QLatin1Char('\n'), 0, 0));
 }
 
 //////////////////////////////////////////////////////////////////////////////
@@ -541,14 +612,12 @@ void MainWindow::updateModeControls()
 
   ui->serverOptions->setVisible(isServer);
   ui->clientOptions->setVisible(isClient);
-  ui->lblNoMode->setVisible(!isServer && !isClient);
+  updateModeHint();
   toggleCanRunCore(canRunCore());
 
-  ui->lblIpAddresses->setVisible(
-      (isClient && !Settings::value(Settings::Core::Interface).toString().isEmpty()) || isServer
-  );
+  ui->rowIp->setVisible((isClient && !Settings::value(Settings::Core::Interface).toString().isEmpty()) || isServer);
 
-  if (ui->lblIpAddresses->isVisible())
+  if (ui->rowIp->isVisible())
     updateNetworkInfo();
 
   if (isServer) {
@@ -588,13 +657,10 @@ void MainWindow::updateModeControlLabels()
   m_actionStopCore->setText(stopText);
   m_actionStopCore->setIcon(stopIcon);
 
-  if (isStarted) {
-    ui->btnToggleCore->setText(stopText);
-    ui->btnToggleCore->setIcon(stopIcon);
-  } else {
-    ui->btnToggleCore->setText(startText);
-    ui->btnToggleCore->setIcon(startIcon);
-  }
+  ui->btnToggleCore->setText(isStarted ? stopText : startText);
+  // the accent button on macOS is text only
+  if (!deskflow::platform::isMac())
+    ui->btnToggleCore->setIcon(isStarted ? stopIcon : startIcon);
 }
 
 void MainWindow::updateSecurityIcon(bool visible)
@@ -1073,16 +1139,28 @@ void MainWindow::changeEvent(QEvent *e)
   QMainWindow::changeEvent(e);
   if (e->type() == QEvent::PaletteChange) {
     updateIconTheme();
+    applyStyle();
     setWindowIcon(QIcon::fromTheme(kRevFqdnName));
     setTrayIcon();
   } else if (e->type() == QEvent::LanguageChange) {
     ui->retranslateUi(this);
+    updateModeHint();
     updateModeControlLabels();
     updateNetworkInfo();
     updateStatus();
     serverClientsChanged({});
     updateText();
   }
+}
+
+void MainWindow::mousePressEvent(QMouseEvent *event)
+{
+#if defined(Q_OS_MACOS) && QT_VERSION >= QT_VERSION_CHECK(6, 9, 0)
+  // the content covers the title bar, so the window is moved by its background
+  if (event->button() == Qt::LeftButton && windowHandle() && windowHandle()->startSystemMove())
+    return;
+#endif
+  QMainWindow::mousePressEvent(event);
 }
 
 bool MainWindow::eventFilter(QObject *obj, QEvent *event)
@@ -1307,7 +1385,7 @@ void MainWindow::updateIpLabel(const QStringList &addresses)
     return;
   }
 
-  QString labelText = fixedIP ? tr("Using IP: ") : tr("Suggested IP: ");
+  QString labelText;
   QString toolTipText = tr("<p>If connecting via the hostname fails, try %1</p>");
 
   const bool filterIpList = (serverStarted || fixedIP);
