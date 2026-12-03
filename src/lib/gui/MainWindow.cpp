@@ -221,20 +221,27 @@ void MainWindow::restoreWindow()
 {
   auto windowGeometry = Settings::value(Settings::Gui::WindowGeometry).toRect();
   const auto totalGeometry = QGuiApplication::primaryScreen()->availableGeometry();
+  // big enough to read the log and the settings card without resizing first
+  const auto defaultSize = QSize(920, 700).boundedTo(totalGeometry.size());
+  const auto logExpanded = Settings::value(Settings::Gui::LogExpanded).toBool();
   if (!windowGeometry.isValid()) {
-    adjustSize();
+    if (logExpanded)
+      resize(defaultSize);
+    else
+      adjustSize();
     windowGeometry = geometry();
   } else {
     setGeometry(windowGeometry);
   }
-  m_expandedSize = geometry().size();
+  // a window that starts with the log hidden has no expanded size of its own yet
+  m_expandedSize = logExpanded ? geometry().size() : defaultSize;
 
   if (!totalGeometry.contains(windowGeometry)) {
     QRect screenGeometry = QGuiApplication::primaryScreen()->geometry();
     move(screenGeometry.center() - rect().center());
   }
 
-  if (!Settings::value(Settings::Gui::LogExpanded).toBool())
+  if (!logExpanded)
     setFixedSize(size());
 }
 
