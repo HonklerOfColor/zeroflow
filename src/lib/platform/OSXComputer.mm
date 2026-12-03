@@ -237,12 +237,21 @@ void *OSXComputer::getEventTarget() const
   return const_cast<OSXComputer *>(this);
 }
 
+// content that Universal Clipboard announced from another Apple device is only a placeholder. reading it
+// makes macOS fetch the data over Bluetooth and peer-to-peer Wi-Fi, behind a "Pasting from ..." window,
+// and blocks until that is done. the device that holds the content shares it itself, so leave it alone.
+static bool isRemotePasteboard()
+{
+  return [[[NSPasteboard generalPasteboard] types] containsObject:@"com.apple.is-remote-clipboard"];
+}
+
 bool OSXComputer::getClipboard(ClipboardID, IClipboard *dst) const
 {
   // reading the pasteboard converts every format (images to BMP) and the server asks on every switch
   // away from this computer, so only read it again when it changed
   const long changeCount = [[NSPasteboard generalPasteboard] changeCount];
-  if (changeCount != m_pasteboardChangeCount && Clipboard::copy(&m_pasteboardCache, &m_pasteboard)) {
+  if (changeCount != m_pasteboardChangeCount && !isRemotePasteboard() &&
+      Clipboard::copy(&m_pasteboardCache, &m_pasteboard)) {
     m_pasteboardChangeCount = changeCount;
   }
   Clipboard::copy(dst, &m_pasteboardCache);
@@ -948,6 +957,10 @@ void OSXComputer::checkClipboards()
 {
   LOG_VERBOSE("checking clipboard");
   if (m_pasteboard.synchronize()) {
+    if (isRemotePasteboard()) {
+      LOG_DEBUG("clipboard changed by universal clipboard, ignored");
+      return;
+    }
     LOG_DEBUG("clipboard changed");
     sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardClipboard);
     sendClipboardEvent(EventTypes::ClipboardGrabbed, kClipboardSelection);
