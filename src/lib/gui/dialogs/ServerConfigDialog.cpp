@@ -422,6 +422,7 @@ void ServerConfigDialog::loadFromConfig()
     Computer serverComputer(serverConfig().getServerName());
     serverComputer.markAsServer();
     model().computer(m_columns / 2, m_rows / 2) = serverComputer;
+    computers.placeUnplaced();
   } else {
     server->markAsServer();
   }

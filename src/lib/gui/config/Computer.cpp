@@ -10,6 +10,9 @@
 #include "config/ComputerConfig.h"
 #include <common/Settings.h>
 
+#include <QGuiApplication>
+#include <QScreen>
+
 using enum KeyboardModifier;
 using enum ComputerConfig::SwitchCorner;
 using enum ComputerConfig::Fix;
@@ -51,6 +54,7 @@ void Computer::loadSettings(QSettingsProxy &settings)
   m_Fixes[static_cast<int>(XTest)] = Settings::value(Settings::Computer::XtestIsXineramaUnaware.arg(name)).toBool();
 
   m_Aliases = Settings::value(Settings::Computer::Aliases.arg(name)).toStringList();
+  m_Geometry = Settings::value(Settings::Computer::Geometry.arg(name)).toRect();
 }
 
 void Computer::saveSettings(QSettingsProxy &settings) const
@@ -63,6 +67,7 @@ void Computer::saveSettings(QSettingsProxy &settings) const
 
   Settings::setValue(Settings::Computer::Name.arg(computerName), computerName);
   Settings::setValue(Settings::Computer::Aliases.arg(computerName), m_Aliases);
+  Settings::setValue(Settings::Computer::Geometry.arg(computerName), isPlaced() ? QVariant(m_Geometry) : QVariant());
   Settings::setValue(Settings::Computer::HalfDuplexCapsLock.arg(computerName), m_Fixes[static_cast<int>(CapsLock)]);
   Settings::setValue(Settings::Computer::HalfDuplexNumLock.arg(computerName), m_Fixes[static_cast<int>(NumLock)]);
   Settings::setValue(Settings::Computer::HalfDuplexScrollLock.arg(computerName), m_Fixes[static_cast<int>(ScrollLock)]);
@@ -112,9 +117,16 @@ QString Computer::screensSection() const
   return QStringLiteral("\t%1:\n").arg(name());
 }
 
+QSize Computer::defaultSize()
+{
+  const auto *screen = QGuiApplication::primaryScreen();
+  return screen ? screen->size() : QSize(1920, 1080);
+}
+
 bool Computer::operator==(const Computer &computer) const
 {
   return m_Name == computer.m_Name && m_Aliases == computer.m_Aliases && m_Modifiers == computer.m_Modifiers &&
          m_SwitchCorners == computer.m_SwitchCorners && m_SwitchCornerSize == computer.m_SwitchCornerSize &&
-         m_Fixes == computer.m_Fixes && m_Swapped == computer.m_Swapped && m_isServer == computer.m_isServer;
+         m_Fixes == computer.m_Fixes && m_Swapped == computer.m_Swapped && m_isServer == computer.m_isServer &&
+         m_Geometry == computer.m_Geometry;
 }

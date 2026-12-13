@@ -13,6 +13,10 @@ private Q_SLOTS:
   // Test are run in order top to bottom
   void initTestCase();
   void basicFunctionality();
+  void placesOldGridLayoutEdgeToEdge();
+  void linksOnlyTheTouchingPartOfAnEdge();
+  void dragKeepsLinkAndNeverOverlaps();
+  void resizeKeepsTheLinkedEdge();
 
 private:
   inline static const QString m_settingsPath = QStringLiteral("tmp/test");

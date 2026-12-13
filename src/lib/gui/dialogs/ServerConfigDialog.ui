@@ -826,7 +826,7 @@ Enabling this setting will disable the server config GUI.</string>
  <customwidgets>
   <customwidget>
    <class>ComputerSetupView</class>
-   <extends>QTableView</extends>
+   <extends>QWidget</extends>
    <header>widgets/ComputerSetupView.h</header>
    <container>1</container>
   </customwidget>

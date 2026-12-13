@@ -13,7 +13,10 @@
 #include "validators/ComputerLineNameValidator.h"
 #include "validators/ValidationError.h"
 
+#include <QHBoxLayout>
+#include <QLabel>
 #include <QMessageBox>
+#include <QSpinBox>
 
 #include <common/Settings.h>
 
@@ -32,6 +35,29 @@ ComputerSettingsDialog::ComputerSettingsDialog(QWidget *parent, Computer *comput
   ui->buttonBox->button(QDialogButtonBox::Cancel)->setFocus();
 
   ui->lineNameEdit->setText(m_computer->name());
+
+  // the size sets how the computer is drawn in the arrangement and where its edges meet the others;
+  // a computer gets its place, and so its size, only once it is in the arrangement
+  if (m_computer->isPlaced()) {
+    auto *sizeRow = new QHBoxLayout;
+    const auto makeSpin = [this](int value) {
+      auto *spin = new QSpinBox(this);
+      spin->setRange(100, 20000);
+      spin->setValue(value);
+      return spin;
+    };
+    m_width = makeSpin(m_computer->geometry().width());
+    m_height = makeSpin(m_computer->geometry().height());
+    auto *label = new QLabel(tr("Screen size:"), this);
+    label->setToolTip(tr("The size of the computer's screen in points, as its display settings show it"));
+    sizeRow->addWidget(label);
+    sizeRow->addWidget(m_width);
+    sizeRow->addWidget(new QLabel(QStringLiteral("×"), this));
+    sizeRow->addWidget(m_height);
+    sizeRow->addStretch();
+    if (auto *box = qobject_cast<QBoxLayout *>(ui->groupComputerName->layout()))
+      box->addLayout(sizeRow);
+  }
 
   const auto valNameError = new validators::ValidationError(this, ui->lblNameError);
   const auto valName = new validators::ComputerLineNameValidator(ui->lineNameEdit, valNameError, computers);
@@ -87,6 +113,8 @@ void ComputerSettingsDialog::accept()
   }
 
   m_computer->setName(ui->lineNameEdit->text());
+  if (m_width && m_height)
+    m_computer->setGeometry(QRect(m_computer->geometry().topLeft(), QSize(m_width->value(), m_height->value())));
 
   m_computer->aliases().clear();
 

@@ -8,6 +8,8 @@
 
 #include "Computer.h"
 
+#include <QRect>
+
 class ComputerList : public QList<Computer>
 {
   int m_width = 5;
@@ -33,6 +35,25 @@ public:
    * @param newComputer
    */
   void addComputerToFirstEmpty(const Computer &newComputer);
+
+  /**
+   * @brief placeUnplaced gives every computer without a position one: next to a
+   * placed grid neighbour, so layouts saved before free placement keep their shape,
+   * otherwise to the right of everything placed.
+   */
+  void placeUnplaced();
+
+  /**
+   * @brief freeRectFor returns r, or r pushed the shortest way out of the computers it
+   * covers; an empty rect when there is no free spot nearby.
+   */
+  QRect freeRectFor(int index, const QRect &r) const;
+
+  /**
+   * @brief resizeComputer gives a computer a new size, growing away from its linked
+   * neighbours so it stays linked.
+   */
+  void resizeComputer(int index, const QSize &size);
 
   /**
    * @brief Returns true if computers are equal

@@ -356,6 +356,7 @@ void MainWindow::connectSlots()
   connect(&m_coreProcess, &CoreProcess::connectedClientsChanged, this, &MainWindow::serverClientsChanged);
   connect(&m_coreProcess, &CoreProcess::clientLatency, m_statusBar, &StatusBar::setClientLatency);
   connect(&m_coreProcess, &CoreProcess::unrecognisedClient, this, &MainWindow::handleUnrecognisedClient);
+  connect(&m_coreProcess, &CoreProcess::clientScreenSize, this, &MainWindow::handleClientScreenSize);
   connect(&m_coreProcess, &CoreProcess::connectionRefused, this, &MainWindow::handleConnectionRefused);
   connect(&m_coreProcess, &CoreProcess::retryIn, this, &MainWindow::updateTimeoutDelay);
   connect(&m_coreProcess, &CoreProcess::peerFingerprint, this, &MainWindow::handlePeerFingerprint);
@@ -864,6 +865,24 @@ void MainWindow::handleLogLine(const QString &line)
   m_logDock->appendLine(line);
 }
 
+void MainWindow::handleClientScreenSize(const QString &clientName, const QSize &size)
+{
+  // the server config dialog edits a copy and would write the old size back on save
+  if (m_serverConfigDialogVisible || Settings::value(Settings::Server::ExternalConfig).toBool())
+    return;
+  if (!m_serverConfig.setComputerSize(clientName, size))
+    return;
+
+  qInfo("screen of %s is %dx%d, updating the arrangement", qPrintable(clientName), size.width(), size.height());
+  m_serverConfig.commit();
+  // links are written in percent of each edge, so the server must reload them; the client then
+  // reconnects and reports the same size, which changes nothing. Deferred: this runs inside core ipc handling.
+  QTimer::singleShot(0, this, [this] {
+    if (m_coreProcess.isStarted())
+      m_coreProcess.restart();
+  });
+}
+
 void MainWindow::handleUnrecognisedClient(const QString &clientName)
 {
   if (m_ignoredClients.contains(clientName)) {
@@ -1221,9 +1240,12 @@ void MainWindow::updateText()
 
 void MainWindow::showConfigureServer(const QString &message)
 {
+  m_serverConfigDialogVisible = true;
   ServerConfigDialog dialog(this, serverConfig());
   dialog.message(message);
-  if ((dialog.exec() == QDialog::Accepted) && m_coreProcess.isStarted()) {
+  const bool accepted = dialog.exec() == QDialog::Accepted;
+  m_serverConfigDialogVisible = false;
+  if (accepted && m_coreProcess.isStarted()) {
     m_coreProcess.restart();
   }
 }

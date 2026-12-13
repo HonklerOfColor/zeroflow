@@ -89,6 +89,7 @@ Q_SIGNALS:
   void daemonIpcClientConnectionFailed();
   void connectedClientsChanged(const QStringList &clients);
   void clientLatency(const QString &client, double milliseconds);
+  void clientScreenSize(const QString &client, const QSize &size);
   void securityLevelChanged(QString securityLevel);
   void unrecognisedClient(const QString &clientName);
   void connectionRefused(deskflow::core::ConnectionRefusal reason);

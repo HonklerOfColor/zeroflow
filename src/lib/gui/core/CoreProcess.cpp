@@ -645,6 +645,17 @@ void CoreProcess::onCoreIpcMessageReceived(const QString &command, const QString
     const double ms = args.mid(comma + 1).toDouble(&ok);
     if (comma > 0 && ok)
       Q_EMIT clientLatency(args.left(comma), ms);
+  } else if (command == "clientScreenSize") {
+    // "<client name>,<width>,<height>"
+    const auto parts = args.split(',');
+    bool okW = false;
+    bool okH = false;
+    const int n = static_cast<int>(parts.size());
+    if (n >= 3) {
+      const QSize size(parts[n - 2].toInt(&okW), parts[n - 1].toInt(&okH));
+      if (okW && okH)
+        Q_EMIT clientScreenSize(parts.mid(0, n - 2).join(','), size);
+    }
   } else if (command == "secureSocket") {
     Q_EMIT secureSocket(true);
     if (args != m_secureSocketVersion) {

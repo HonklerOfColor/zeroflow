@@ -155,6 +155,7 @@ bool ComputerSetupModel::dropMimeData(
 void ComputerSetupModel::addComputer(const Computer &newComputer)
 {
   m_computers.addComputerByPriority(newComputer);
+  m_computers.placeUnplaced();
   Q_EMIT computersChanged();
 }
 

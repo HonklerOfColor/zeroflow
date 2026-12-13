@@ -7,6 +7,7 @@
  */
 
 #include "ServerConfig.h"
+#include "ComputerLinks.h"
 
 #include "common/Hotkey.h"
 #include "common/Settings.h"
@@ -16,19 +17,6 @@
 
 using enum ComputerConfig::SwitchCorner;
 using enum ComputerConfig::Fix;
-
-static const struct
-{
-  int x;
-  int y;
-  const char *name;
-} neighbourDirs[] = {
-    {1, 0, "right"},
-    {-1, 0, "left"},
-    {0, -1, "up"},
-    {0, 1, "down"},
-
-};
 
 const int serverDefaultIndex = 7;
 
@@ -124,6 +112,7 @@ void ServerConfig::recall()
     }
   }
   settings().endArray();
+  computers().placeUnplaced();
 
   int numHotkeys = settings().beginReadArray("hotkeys");
   for (int i = 0; i < numHotkeys; i++) {
@@ -137,35 +126,22 @@ void ServerConfig::recall()
   settings().endGroup();
 }
 
-int ServerConfig::adjacentComputerIndex(int idx, int deltaColumn, int deltaRow) const
-{
-  if (computers()[idx].isNull())
-    return -1;
-
-  // if we're at the left or right end of the table, don't find results going
-  // further left or right
-  if ((deltaColumn > 0 && (idx + 1) % m_columns == 0) || (deltaColumn < 0 && idx % m_columns == 0))
-    return -1;
-
-  int arrayPos = idx + deltaColumn + deltaRow * m_columns;
-
-  if (arrayPos >= computers().size() || arrayPos < 0)
-    return -1;
-
-  return arrayPos;
-}
-
 QTextStream &operator<<(QTextStream &outStream, const ServerConfig &config)
 {
   outStream << "section: links" << Qt::endl;
 
+  // whole edges are written without a range, the way the server writes them back
+  const auto range = [](double start, double end) {
+    return start == 0 && end == 100 ? QString() : QStringLiteral("(%1,%2)").arg(start).arg(end);
+  };
+  const auto links = computeComputerLinks(config.computers());
   for (int i = 0; const auto &computer : config.computers()) {
     if (!computer.isNull()) {
       outStream << "\t" << computer.name() << ":\n";
-      for (const auto &neighbour : std::as_const(neighbourDirs)) {
-        int idx = config.adjacentComputerIndex(i, neighbour.x, neighbour.y);
-        if (idx != -1 && !config.computers()[idx].isNull())
-          outStream << "\t\t" << neighbour.name << " = " << config.computers()[idx].name() << Qt::endl;
+      for (const auto &link : links) {
+        if (link.from == i)
+          outStream << "\t\t" << link.sideName() << range(link.fromStart, link.fromEnd) << " = "
+                    << config.computers()[link.to].name() << range(link.toStart, link.toEnd) << Qt::endl;
       }
     }
     i++;
@@ -260,6 +236,21 @@ void ServerConfig::addClient(const QString &clientName)
   }
 
   m_computers.addComputerByPriority(Computer(clientName));
+  m_computers.placeUnplaced();
+}
+
+bool ServerConfig::setComputerSize(const QString &name, const QSize &size)
+{
+  for (int i = 0; i < m_computers.size(); ++i) {
+    const auto &computer = m_computers[i];
+    if (computer.isNull() || (computer.name() != name && !computer.aliases().contains(name)))
+      continue;
+    if (!computer.isPlaced() || size.isEmpty() || computer.geometry().size() == size)
+      return false;
+    m_computers.resizeComputer(i, size);
+    return true;
+  }
+  return false;
 }
 
 void ServerConfig::setConfigFile(const QString &configFile) const

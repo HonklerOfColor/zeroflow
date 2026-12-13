@@ -12,6 +12,7 @@
 #include "base/Log.h"
 #include "deskflow/DeskflowException.h"
 #include "deskflow/ProtocolUtil.h"
+#include "deskflow/ipc/CoreIpc.h"
 #include "io/IStream.h"
 
 #include <cstring>
@@ -402,6 +403,11 @@ bool ClientProxy1_0::recvInfo()
   m_info.m_h = h;
   m_info.m_mx = mx;
   m_info.m_my = my;
+
+  // the gui draws each computer at this size and links edges by it
+  ipcSendToClient(
+      QStringLiteral("clientScreenSize"), QStringLiteral("%1,%2,%3").arg(QString::fromStdString(getName())).arg(w).arg(h)
+  );
 
   // acknowledge receipt
   LOG_VERBOSE("send info ack to \"%s\"", getName().c_str());

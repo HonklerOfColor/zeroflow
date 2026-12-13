@@ -56,6 +56,7 @@ public:
   QString configFile() const;
   bool useExternalConfig() const;
   void addClient(const QString &clientName);
+  bool setComputerSize(const QString &name, const QSize &size);
 
 private:
   void recall();
@@ -79,7 +80,6 @@ private:
   {
     return m_Hotkeys;
   }
-  int adjacentComputerIndex(int idx, int deltaColumn, int deltaRow) const;
   bool findComputerName(const QString &name, int &index);
   bool fixNoServer(const QString &name, int &index);
 

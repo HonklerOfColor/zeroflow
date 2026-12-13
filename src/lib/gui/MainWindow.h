@@ -128,6 +128,7 @@ private:
   void applyConfig();
   void setTrayIcon();
   void handleUnrecognisedClient(const QString &clientName);
+  void handleClientScreenSize(const QString &clientName, const QSize &size);
   void handleConnectionRefused(deskflow::core::ConnectionRefusal reason);
   void handlePeerFingerprint(const QString &fingerprint);
   void handleMissingKeyboardLayouts(const QString &layouts);

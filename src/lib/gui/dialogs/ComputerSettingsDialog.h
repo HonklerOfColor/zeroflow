@@ -11,6 +11,7 @@
 
 class QWidget;
 class QString;
+class QSpinBox;
 
 class Computer;
 class ComputerList;
@@ -41,4 +42,6 @@ private Q_SLOTS:
 private:
   std::unique_ptr<Ui::ComputerSettingsDialog> ui;
   Computer *m_computer;
+  QSpinBox *m_width = nullptr;
+  QSpinBox *m_height = nullptr;
 };
