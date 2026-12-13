@@ -16,5 +16,7 @@ bool showOSXNotification(const QString &title, const QString &body);
 bool isOSXInterfaceStyleDark();
 void forceAppActive();
 void macOSNativeHide();
-void setMenuBarText(const QString &text);
+class QMenu;
+// two screens joined by a dashed line, lit green, yellow or red by latency; gray (template) when latencyMs < 0
+void setMenuBarStatus(QMenu *menu, double latencyMs, const QString &toolTip);
 void installQuitHandler(std::function<bool()> shouldQuit);

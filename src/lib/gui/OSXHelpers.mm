@@ -16,6 +16,7 @@
 #import <UserNotifications/UNUserNotificationCenter.h>
 #import <objc/runtime.h>
 
+#import <QMenu>
 #import <QtGlobal>
 
 #pragma clang diagnostic push
@@ -157,13 +158,60 @@ void installQuitHandler(std::function<bool()> shouldQuit)
                                                               }];
 }
 
-void setMenuBarText(const QString &text)
+void setMenuBarStatus(QMenu *menu, double latencyMs, const QString &toolTip)
 {
-  // QSystemTrayIcon only gets a square slot, so the text needs its own status item.
-  // created once (first call comes right after the tray icon) so it stays next to it.
+  // created once, so it keeps its place in the menu bar
   static NSStatusItem *item =
       [[[NSStatusBar systemStatusBar] statusItemWithLength:NSVariableStatusItemLength] retain];
-  item.button.font = [NSFont monospacedDigitSystemFontOfSize:NSFont.smallSystemFontSize weight:NSFontWeightRegular];
-  item.button.title = text.toNSString();
-  item.visible = !text.isEmpty();
+  if (!item.menu && menu)
+    item.menu = menu->toNSMenu();
+
+  // shortcut: fixed thresholds for a local network, make them a setting if slower links need other ones
+  NSColor *color = latencyMs < 0    ? nil
+                   : latencyMs < 10 ? NSColor.systemGreenColor
+                   : latencyMs < 50 ? NSColor.systemYellowColor
+                                    : NSColor.systemRedColor;
+
+  NSImage *image = [NSImage imageWithSize:NSMakeSize(34, 18)
+                                  flipped:YES
+                           drawingHandler:^BOOL(NSRect) {
+                             // screens take the menu bar's text color, only the link lights up
+                             [(color ? NSColor.labelColor : NSColor.blackColor) setStroke];
+                             for (CGFloat x : {2.0, 22.0}) {
+                               NSBezierPath *screen =
+                                   [NSBezierPath bezierPathWithRoundedRect:NSMakeRect(x, 2.5, 10, 8)
+                                                                   xRadius:1.5
+                                                                   yRadius:1.5];
+                               screen.lineWidth = 1.5;
+                               [screen stroke];
+                               NSBezierPath *stand = [NSBezierPath bezierPath];
+                               [stand moveToPoint:NSMakePoint(x + 5, 10.5)];
+                               [stand lineToPoint:NSMakePoint(x + 5, 13.5)];
+                               [stand moveToPoint:NSMakePoint(x + 2.5, 14.25)];
+                               [stand lineToPoint:NSMakePoint(x + 7.5, 14.25)];
+                               stand.lineWidth = 1.5;
+                               stand.lineCapStyle = NSLineCapStyleRound;
+                               [stand stroke];
+                             }
+                             NSBezierPath *link = [NSBezierPath bezierPath];
+                             [link moveToPoint:NSMakePoint(13.5, 6.5)];
+                             [link lineToPoint:NSMakePoint(20.5, 6.5)];
+                             const CGFloat dash[] = {2.5, 2.0}; // two dashes across the 7 pt gap
+                             [link setLineDash:dash count:2 phase:0];
+                             link.lineWidth = 1.75;
+                             if (color) {
+                               [color setStroke];
+                               NSShadow *glow = [[[NSShadow alloc] init] autorelease];
+                               glow.shadowColor = color;
+                               glow.shadowBlurRadius = 3;
+                               glow.shadowOffset = NSZeroSize;
+                               [glow set];
+                             }
+                             [link stroke];
+                             return YES;
+                           }];
+  [image setTemplate:color == nil]; // gray follows the menu bar's light or dark look by itself
+  image.accessibilityDescription = toolTip.toNSString();
+  item.button.image = image;
+  item.button.toolTip = toolTip.toNSString();
 }

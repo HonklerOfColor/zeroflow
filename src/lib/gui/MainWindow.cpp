@@ -778,17 +778,23 @@ void MainWindow::setupTrayIcon()
 
   setTrayIcon();
   m_trayIcon->setToolTip(kAppName);
-  m_trayIcon->show();
-
-  connect(m_statusBar, &StatusBar::latencyTextChanged, this, [this](const QString &text) {
-    m_trayIcon->setToolTip(text.isEmpty() ? kAppName : QStringLiteral("%1 · %2").arg(kAppName, text));
 #ifdef Q_OS_MACOS
-    setMenuBarText(text);
+  // QSystemTrayIcon only gets a square slot, too narrow for the two screens, so macOS draws its own status item
+  setMenuBarStatus(trayMenu, -1.0, kAppName);
+#else
+  m_trayIcon->show();
+#endif
+
+  connect(m_statusBar, &StatusBar::latencyChanged, this, [this, trayMenu](const QString &text, double worstMs) {
+    const auto toolTip = text.isEmpty() ? kAppName : QStringLiteral("%1 · %2").arg(kAppName, text);
+    m_trayIcon->setToolTip(toolTip);
+#ifdef Q_OS_MACOS
+    setMenuBarStatus(trayMenu, worstMs, toolTip);
+#else
+    Q_UNUSED(trayMenu)
+    Q_UNUSED(worstMs)
 #endif
   });
-#ifdef Q_OS_MACOS
-  setMenuBarText({}); // reserve the slot next to the tray icon
-#endif
 }
 
 void MainWindow::applyConfig()
