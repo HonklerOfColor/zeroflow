@@ -9,10 +9,15 @@
 
 const auto kAppName = "@CMAKE_PROJECT_PROPER_NAME@";
 const auto kAppId = "@CMAKE_PROJECT_NAME@";
+// folder and file names of settings, state and certificates: they stay put when the app is renamed
+const auto kStorageName = "Deskflow";
 const auto kAppDescription = "@CMAKE_PROJECT_DESCRIPTION@";
 const auto kDaemonBinName = "@CMAKE_PROJECT_NAME@-daemon";
 const auto kDaemonIpcName = "@CMAKE_PROJECT_NAME@-daemon";
 const auto kRevFqdnName = "@CMAKE_PROJECT_REV_FQDN@";
+
+#cmakedefine01 ENABLE_UPDATE_CHECK
+constexpr bool kUpdateCheckEnabled = ENABLE_UPDATE_CHECK;
 
 const auto kCopyright = //
     "Copyright @CMAKE_PROJECT_COPYRIGHT@\n"

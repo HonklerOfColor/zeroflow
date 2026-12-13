@@ -5,6 +5,7 @@
  */
 
 #import "OSXHelpers.h"
+#import "common/Constants.h"
 
 #import <Cocoa/Cocoa.h>
 #import <CoreData/CoreData.h>
@@ -50,7 +51,7 @@ void requestOSXNotificationPermission()
 bool isOSXDevelopmentBuild()
 {
   std::string bundleURL = [[[NSBundle mainBundle] bundleURL].absoluteString UTF8String];
-  return (bundleURL.find("Applications/Deskflow.app") == std::string::npos);
+  return (bundleURL.find(std::string("Applications/") + kAppName + ".app") == std::string::npos);
 }
 
 bool showOSXNotification(const QString &title, const QString &body)

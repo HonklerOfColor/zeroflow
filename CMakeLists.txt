@@ -24,6 +24,7 @@ endif()
 #Project level options
 option(BUILD_INSTALLER "Build installer" ON)
 option(ENABLE_COVERAGE "Enable test coverage" OFF)
+option(ENABLE_UPDATE_CHECK "Let the GUI check deskflow.org for new versions, off for builds under another name" ON)
 if(UNIX)
   if(APPLE)
     option(BUILD_OSX_BUNDLE "Build mac os bundle" ON)
@@ -99,11 +100,12 @@ project(
 )
 
 # Define Additional "PROJECT" vars for packaging and metadata
-set(CMAKE_PROJECT_PROPER_NAME "Deskflow")
-set(CMAKE_PROJECT_VENDOR "${CMAKE_PROJECT_PROPER_NAME} Devs")
+# a fork that ships its own build sets its own name and bundle id here
+set(CMAKE_PROJECT_PROPER_NAME "Zeroflow" CACHE STRING "App name shown to users, e.g. the macOS bundle name")
+set(CMAKE_PROJECT_VENDOR "Deskflow Devs")
 set(CMAKE_PROJECT_COPYRIGHT "(C) 2024-2026 ${CMAKE_PROJECT_VENDOR}")
 set(CMAKE_PROJECT_CONTACT "${CMAKE_PROJECT_PROPER_NAME} <maintainers@deskflow.org>")
-set(CMAKE_PROJECT_REV_FQDN "org.deskflow.deskflow")
+set(CMAKE_PROJECT_REV_FQDN "org.deskflow.deskflow" CACHE STRING "Reverse domain id, e.g. the macOS bundle identifier")
 
 #Unset the vars used in the project call
 unset(DESKFLOW_VERSION_MAJOR)
