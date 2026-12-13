@@ -51,6 +51,10 @@ p, li { white-space: pre-wrap; }
         <source>&amp;Close</source>
         <translation>关闭(&amp;C)</translation>
     </message>
+    <message>
+        <source>About %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ActionDialog</name>
@@ -313,6 +317,14 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished">移除(&amp;R)</translation>
     </message>
     <message>
+        <source>Screen size:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The size of the computer&apos;s screen in points, as its display settings show it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Computer name is empty</source>
         <translation type="unfinished">计算机名称为空</translation>
     </message>
@@ -334,6 +346,13 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>&lt;center&gt;Computer: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Double click to edit settings&lt;br&gt;Drag computer to the trashcan to remove it</source>
         <translation type="unfinished">&lt;center&gt;计算机：&lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;双击以编辑设置&lt;br&gt;将计算机拖至废纸篓以将其移除</translation>
+    </message>
+</context>
+<context>
+    <name>ComputerSetupView</name>
+    <message>
+        <source>Touching edges are linked. Double-click to edit or resize, arrow keys to nudge.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>

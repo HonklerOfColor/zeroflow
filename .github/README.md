@@ -67,7 +67,9 @@ The server configuration no longer forces computers onto a grid of whole edges. 
 
 ## Install
 
-There are no prebuilt releases yet. Build from source (below), or build a DMG with `cpack`.
+Download the DMG from the [latest release](https://github.com/HonklerOfColor/zeroflow/releases/latest) (Apple Silicon, macOS 27 or newer), or build from source (below).
+
+The app is not notarized, so macOS reports it as damaged. After copying it to Applications, clear the quarantine flag once: `xattr -c /Applications/Zeroflow.app`
 
 On first launch, allow **Accessibility** for both `Zeroflow` and `deskflow-core` in System Settings → Privacy & Security, and **Local Network** if macOS asks.
 If you used Deskflow before, remove the old entries from the Accessibility list first.

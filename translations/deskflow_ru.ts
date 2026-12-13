@@ -51,6 +51,10 @@ p, li { white-space: pre-wrap; }
         <source>&amp;Close</source>
         <translation>&amp;Закрыть</translation>
     </message>
+    <message>
+        <source>About %1</source>
+        <translation type="unfinished"></translation>
+    </message>
 </context>
 <context>
     <name>ActionDialog</name>
@@ -313,6 +317,14 @@ p, li { white-space: pre-wrap; }
         <translation type="unfinished">&amp;Удалить</translation>
     </message>
     <message>
+        <source>Screen size:</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
+        <source>The size of the computer&apos;s screen in points, as its display settings show it</source>
+        <translation type="unfinished"></translation>
+    </message>
+    <message>
         <source>Computer name is empty</source>
         <translation type="unfinished">Имя компьютера не указано</translation>
     </message>
@@ -334,6 +346,13 @@ p, li { white-space: pre-wrap; }
     <message>
         <source>&lt;center&gt;Computer: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Double click to edit settings&lt;br&gt;Drag computer to the trashcan to remove it</source>
         <translation type="unfinished">&lt;center&gt;Компьютер: &lt;b&gt;%1&lt;/b&gt;&lt;/center&gt;&lt;br&gt;Дважды щелкните, чтобы изменить настройки&lt;br&gt;Перетащите компьютер в корзину, чтобы удалить его</translation>
+    </message>
+</context>
+<context>
+    <name>ComputerSetupView</name>
+    <message>
+        <source>Touching edges are linked. Double-click to edit or resize, arrow keys to nudge.</source>
+        <translation type="unfinished"></translation>
     </message>
 </context>
 <context>
