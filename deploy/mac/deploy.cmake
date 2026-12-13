@@ -14,8 +14,11 @@ if (OSX_BUNDLE)
     set(_codesign_identity "${APPLE_CODESIGN_DEV}")
   endif()
   set(_timestamp "--timestamp")
+  set(_runtime "--options" "runtime")
   if (_codesign_identity STREQUAL "-")
     set(_timestamp "") # ad-hoc signatures cannot carry a timestamp
+    # ad-hoc builds cannot be notarized; with hardened runtime, library validation rejects the ad-hoc signed frameworks on other Macs
+    set(_runtime "")
   endif()
   set(_app "\${CMAKE_INSTALL_PREFIX}/${CMAKE_PROJECT_PROPER_NAME}.app")
   # deploy for the core binary too, fill in what macdeployqt misses with Homebrew Qt, then sign once at the end
@@ -27,7 +30,7 @@ if (OSX_BUNDLE)
     set(APP_DIR \"${_app}\")
     set(QT_LIB_DIR \"${QT6_INSTALL_PREFIX}/${QT6_INSTALL_LIBS}\")
     include(\"${MY_DIR}/fixup-frameworks.cmake\")
-    execute_process(COMMAND codesign --force --deep --options runtime ${_timestamp}
+    execute_process(COMMAND codesign --force --deep ${_runtime} ${_timestamp}
       -s \"${_codesign_identity}\" \"${_app}\"
       COMMAND_ERROR_IS_FATAL ANY
     )
